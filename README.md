@@ -1,25 +1,58 @@
 # VentureVerse AI
 
-**VentureVerse AI** is a world-class, premium AI Business Operating System designed for founders, strategists, and decision-makers. It serves as your intelligent workspace for framing, simulating, and reviewing critical business decisions with the help of specialized AI Mentors.
+> Your private AI command center for high-stakes business decisions.
 
-## Core Philosophy
+**VentureVerse AI** is a premium, offline-first Business Operating System for founders, operators, and strategic teams.  
+Frame complex decisions, pressure-test scenarios, and collaborate with specialized AI Mentors in one immersive workspace.
 
-VentureVerse AI is intentionally designed as a **fully local, offline-first** application. We prioritize speed, privacy, and simplicity. 
+## Why VentureVerse AI
 
-By running entirely within your browser and relying on intelligent local state management, the application guarantees that your sensitive strategic data never leaves your device unless you explicitly interact with an AI model.
+- **Offline-first by design:** Core state and project context stay local for speed and privacy.
+- **Decision intelligence:** Convert vague ideas into structured decisions with clear tradeoffs.
+- **Mentor-driven analysis:** Get focused guidance from domain-specific AI personas.
+- **Execution-ready workspace:** Connect decisions, docs, research, and outcomes in one place.
 
-## Key Features
+## Product Flowchart
 
-- **Decision Hub:** A centralized dashboard to frame, simulate, and track the impact of your business decisions.
-- **AI Mentors:** Specialized, highly contextual AI advisors (from growth strategists to risk analysts) that you can chat with seamlessly via the Assist Panel.
-- **Project Workspaces:** Organize your decisions, documents, and research by project.
-- **Document Library & Research:** Upload context and run deep research to ground your decisions in data.
-- **Premium User Experience:** Built with a deep-space futuristic aesthetic, featuring fluid glassmorphism, spring physics animations, and intuitive micro-interactions.
+```mermaid
+graph TD
+    A[Founder / Team Input] --> B[Decision Hub]
+    B --> C[Project + Document Context]
+    B --> D[Assist Panel with AI Mentors]
+    C --> E[Next.js Route Handlers]
+    D --> E
+    E --> F[AI Providers: OpenAI / Anthropic / Groq / OpenRouter]
+    F --> E
+    E --> G[Streaming Insights + Recommendations]
+    G --> H[Updated Decisions, Plans, and Next Actions]
+    B --> I[(Zustand Local Persistence)]
+    I --> B
+```
+
+## Core Capabilities
+
+- **Decision Hub:** Simulate paths, compare outcomes, and track strategic choices.
+- **AI Mentors:** Chat with specialized advisors for growth, risk, product, and operations.
+- **Project Workspaces:** Organize initiatives, assumptions, and supporting context.
+- **Document + Research Layer:** Ground every decision in source material and evidence.
+- **Premium UX:** Futuristic visuals with fluid motion, micro-interactions, and high signal UI.
 
 ## Getting Started
 
-1. Clone the repository.
-2. Install dependencies with `npm install`.
-3. Set up your AI provider keys in `.env.local` (e.g., OpenAI, Anthropic, or local LLM endpoints).
-4. Run the development server with `npm run dev`.
-5. Open `http://localhost:3000` to start building your empire.
+1. Clone this repository.
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Configure `.env.local` with your preferred AI provider keys.
+4. Start development:
+   ```bash
+   npm run dev
+   ```
+5. Open `http://localhost:3000`.
+
+## Additional Docs
+
+- Setup guide: `How to run Ventureverse AI/SETUP_GUIDE.md`
+- Requirements: `REQUIREMENTS.md`
+- Roadmap: `FUTURE_GOALS.md`
