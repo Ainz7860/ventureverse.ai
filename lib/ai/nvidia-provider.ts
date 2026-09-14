@@ -11,20 +11,15 @@ import {
 const NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
 
 /**
- * NVIDIA NIM provides 38 free API models.
- * We rotate through the best ones for resilience.
+ * NVIDIA NIM free-endpoint models (updated Sep 2026).
+ * We rotate through available free models for resilience.
  */
 const NVIDIA_FREE_MODELS = [
-  "meta/llama-3.1-405b-instruct",
-  "meta/llama-3.1-70b-instruct",
-  "meta/llama-3.1-8b-instruct",
-  "meta/llama-3.3-70b-instruct",
-  "mistralai/mixtral-8x7b-instruct-v0.1",
-  "mistralai/mistral-7b-instruct-v0.3",
-  "google/gemma-2-9b-it",
-  "deepseek-ai/deepseek-r1",
-  "qwen/qwen2.5-72b-instruct",
-  "microsoft/phi-3-medium-128k-instruct",
+  "meta/llama-3.2-11b-vision-instruct",
+  "meta/llama-3.2-90b-vision-instruct",
+  "meta/llama-guard-4-12b",
+  "mistralai/mistral-nemotron",
+  "nvidia/gpt-o50-20b",
 ];
 
 export class NvidiaProvider implements AIProvider {

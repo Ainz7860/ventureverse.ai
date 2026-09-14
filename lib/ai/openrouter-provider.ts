@@ -11,13 +11,19 @@ import {
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
 // OpenRouter gives access to hundreds of free and paid models.
-// We cycle through free ones for maximum resilience.
+// We cycle through free text/chat ones for maximum resilience.
+// Image/video models (FLUX, Recraft, Muse, Wan) are excluded - not usable for chat.
 const FREE_MODELS = [
   "google/gemini-2.0-flash-exp:free",
   "meta-llama/llama-3.3-70b-instruct:free",
   "deepseek/deepseek-r1:free",
   "microsoft/phi-4-reasoning:free",
   "qwen/qwen3-235b-a22b:free",
+  "ling/ling-3.0-flash-vl:free",
+  "nex/nex-n2.5-mini:free",
+  "nex/nex-n2.5-pro:free",
+  "ling/ling-3.0-flash-sante:free",
+  "ling/ling-3.0-flash-fin:free",
 ];
 
 export class OpenRouterProvider implements AIProvider {

@@ -11,18 +11,21 @@ import {
 const XKIRO_BASE_URL = "https://api.xkiro.com/v1";
 
 /**
- * xKiro provides access to 40 AI models via a single master API key.
- * We rotate through the best free/included models for resilience.
+ * xKiro free models (updated Sep 2026).
+ * Model IDs must match xKiro's API slug exactly.
  */
 const XKIRO_MODELS = [
-  "gpt-4o",
-  "gpt-4o-mini",
-  "claude-3-5-sonnet",
-  "gemini-1.5-pro",
-  "llama-3.3-70b",
-  "deepseek-r1",
-  "mistral-large",
-  "qwen-2.5-72b",
+  "mistral-large-3",
+  "mistral-medium-3.5",
+  "mistral-small-4",
+  "codestral",
+  "devstral-2",
+  "ministral-3-14b",
+  "ministral-3-8b",
+  "ministral-3-3b",
+  "sensenova-6.8-flash-lite",
+  "sensenova-6.7-flash-lite",
+  "gpt-5.3-codex-spark",
 ];
 
 export class XKiroProvider implements AIProvider {
