@@ -14,4 +14,17 @@ model User {
   email     String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  documents Document[]
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName    String
+  fileType    String
+  objectKey   String   // Path in S3 bucket
+  size        Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

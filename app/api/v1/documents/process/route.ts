@@ -60,6 +60,41 @@ export async function POST(req: NextRequest) {
        return NextResponse.json({ error: "No text could be extracted from the document." }, { status: 400 });
     }
 
+    // Upload to S3
+    // Use a dummy user ID if not authenticated, or extract from session if available
+    const userId = "temp-user-id"; 
+    const { uploadToS3 } = await import("@/lib/storage/s3");
+    
+    const objectKey = await uploadToS3(
+      userId,
+      documentId,
+      fileName,
+      buffer,
+      fileType
+    );
+
+    // Save metadata to DB
+    const { PrismaClient } = await import("@prisma/client");
+    const prisma = new PrismaClient();
+    
+    // Create dummy user if doesn't exist for now, just to make foreign key work
+    await prisma.user.upsert({
+      where: { id: userId },
+      update: {},
+      create: { id: userId, email: "temp@example.com" }
+    });
+
+    await prisma.document.create({
+      data: {
+        id: documentId,
+        userId: userId,
+        fileName: fileName,
+        fileType: fileType,
+        objectKey: objectKey,
+        size: buffer.length,
+      }
+    });
+
     // Chunk the text
     const chunks = chunkText(extractedText, documentId);
 

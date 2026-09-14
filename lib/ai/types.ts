@@ -3,7 +3,7 @@ import { z } from "zod";
 /**
  * AI Provider Types
  */
-export type AIProviderName = "gemini" | "openrouter" | "openai" | "groq" | "mock" | "auto";
+export type AIProviderName = "gemini" | "openrouter" | "openai" | "groq" | "mock" | "auto" | "xkiro" | "nvidia";
 
 /**
  * AI Action Types

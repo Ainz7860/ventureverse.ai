@@ -5,5 +5,6 @@ export * from "./logger";
 export * from "./prompts";
 export * from "./mock";
 export * from "./parser";
-export * from "./openai-provider";
+export * from "./xkiro-provider";
+export * from "./nvidia-provider";
 export * from "./service";

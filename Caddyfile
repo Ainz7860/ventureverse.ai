@@ -1,0 +1,6 @@
+# Replace {$DOMAIN} with your actual domain when deploying.
+# Fallback to localhost if no domain is provided.
+
+{$DOMAIN:localhost} {
+    reverse_proxy app:3000
+}

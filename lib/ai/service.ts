@@ -1,16 +1,13 @@
 import { AIProvider, AIAction, AIRequestPayload } from "./types";
 import { MockProvider } from "./mock";
-import { OpenAIProvider } from "./openai-provider";
+import { XKiroProvider } from "./xkiro-provider";
+import { NvidiaProvider } from "./nvidia-provider";
 import { aiConfig } from "./config";
 import { SYSTEM_PROMPTS } from "./prompts";
 import { aiLogger } from "./logger";
 import { parseAIResponse } from "./parser";
 import { AIError, AIProviderError } from "./errors";
 import { z } from "zod";
-
-import { GeminiProvider } from "./gemini-provider";
-import { OpenRouterProvider } from "./openrouter-provider";
-import { GroqProvider } from "./groq-provider";
 import { buildSystemPrompt } from "./prompt-builder";
 
 class AIService {
@@ -21,39 +18,23 @@ class AIService {
   }
 
   private initializeProviders() {
-    // 1. Gemini
-    if (aiConfig.GEMINI_API_KEY) {
-      this.providers.push(new GeminiProvider());
-      console.log("✓ Gemini initialized");
+    // 1. xKiro (Primary)
+    if (aiConfig.XKIRO_API_KEY) {
+      this.providers.push(new XKiroProvider());
+      console.log("✓ xKiro initialized");
     } else {
-      console.log("✗ Gemini failed (missing key)");
+      console.log("✗ xKiro failed (missing key)");
     }
 
-    // 2. OpenRouter
-    if (aiConfig.OPENROUTER_API_KEY) {
-      this.providers.push(new OpenRouterProvider());
-      console.log("✓ OpenRouter initialized");
+    // 2. NVIDIA (Fallback)
+    if (aiConfig.NVIDIA_API_KEY) {
+      this.providers.push(new NvidiaProvider());
+      console.log("✓ NVIDIA initialized");
     } else {
-      console.log("✗ OpenRouter failed (missing key)");
-    }
-
-    // 3. OpenAI
-    if (aiConfig.OPENAI_API_KEY) {
-      this.providers.push(new OpenAIProvider());
-      console.log("✓ OpenAI initialized");
-    } else {
-      console.log("✗ OpenAI failed (missing key)");
-    }
-
-    // 4. Groq
-    if (aiConfig.GROQ_API_KEY) {
-      this.providers.push(new GroqProvider());
-      console.log("✓ Groq initialized");
-    } else {
-      console.log("✗ Groq failed (missing key)");
+      console.log("✗ NVIDIA failed (missing key)");
     }
     
-    // 5. Always fallback to Mock if nothing else works
+    // 3. Always fallback to Mock if nothing else works
     if (aiConfig.AI_PROVIDER === "mock") {
       this.providers = [new MockProvider()];
       console.log("✓ MockProvider explicitly initialized");

@@ -34,3 +34,8 @@ next-env.d.ts
 # ide
 .idea
 .vscode
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.backup

@@ -1,28 +1,33 @@
 import { z } from "zod";
 
 const aiConfigSchema = z.object({
-  OPENAI_API_KEY: z.string().optional(),
-  GEMINI_API_KEY: z.string().optional(),
-  OPENROUTER_API_KEY: z.string().optional(),
-  GROQ_API_KEY: z.string().optional(),
-  AI_PROVIDER: z.enum(["auto", "gemini", "openrouter", "openai", "groq", "mock"]).default("auto"),
-  AI_MODEL: z.string().default("gpt-4o"),
+  XKIRO_API_KEY: z.string().optional(),
+  XKIRO_BASE_URL: z.string().default("https://api.xkiro.com/v1"),
+  XKIRO_DEFAULT_MODEL: z.string().default("vendor/model"),
+  
+  NVIDIA_API_KEY: z.string().optional(),
+  NVIDIA_BASE_URL: z.string().default("https://integrate.api.nvidia.com/v1"),
+  NVIDIA_DEFAULT_MODEL: z.string().default("meta/llama-3.1-405b-instruct"),
+  
+  AI_PROVIDER: z.enum(["auto", "xkiro", "nvidia", "mock"]).default("auto"),
 });
 
 export type AIConfig = z.infer<typeof aiConfigSchema>;
 
 /**
  * Validates and exports the AI configuration.
- * Fallbacks to mock provider if API key is missing and openai was requested.
  */
 function getAIConfig(): AIConfig {
   const envConfig = {
-    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
-    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-    OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
-    GROQ_API_KEY: process.env.GROQ_API_KEY,
+    XKIRO_API_KEY: process.env.XKIRO_API_KEY,
+    XKIRO_BASE_URL: process.env.XKIRO_BASE_URL || "https://api.xkiro.com/v1",
+    XKIRO_DEFAULT_MODEL: process.env.XKIRO_DEFAULT_MODEL || "vendor/model",
+    
+    NVIDIA_API_KEY: process.env.NVIDIA_API_KEY,
+    NVIDIA_BASE_URL: process.env.NVIDIA_BASE_URL || "https://integrate.api.nvidia.com/v1",
+    NVIDIA_DEFAULT_MODEL: process.env.NVIDIA_DEFAULT_MODEL || "meta/llama-3.1-405b-instruct",
+    
     AI_PROVIDER: process.env.AI_PROVIDER || "auto",
-    AI_MODEL: process.env.AI_MODEL || "gpt-4o",
   };
 
   const parsed = aiConfigSchema.safeParse(envConfig);
@@ -30,16 +35,15 @@ function getAIConfig(): AIConfig {
   if (!parsed.success) {
     console.warn("⚠️ Invalid AI configuration, falling back to mock provider.");
     return {
+      XKIRO_BASE_URL: "https://api.xkiro.com/v1",
+      XKIRO_DEFAULT_MODEL: "vendor/model",
+      NVIDIA_BASE_URL: "https://integrate.api.nvidia.com/v1",
+      NVIDIA_DEFAULT_MODEL: "meta/llama-3.1-405b-instruct",
       AI_PROVIDER: "mock",
-      AI_MODEL: "mock-model",
     };
   }
 
-  const config = parsed.data;
-
-  // We let the router handle fallback logic.
-
-  return config;
+  return parsed.data;
 }
 
 export const aiConfig = getAIConfig();
