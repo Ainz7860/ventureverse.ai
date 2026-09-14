@@ -67,7 +67,7 @@ export async function generateReport(
       
       // Ensure IDs
       validated.slides.forEach(s => {
-        if (!s.id) s.id = crypto.randomUUID();
+        if (!s.id) s.id = (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2));
       });
       
       return { slides: validated.slides };

@@ -215,7 +215,7 @@ export function AssistPanel() {
           if (!res.ok) throw new Error("API Error");
           const result = await res.json();
           const newReport = {
-            id: crypto.randomUUID(),
+            id: (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2)),
             title: inferredType.charAt(0).toUpperCase() + inferredType.slice(1),
             type: "Custom Report" as ReportType,
             format: isPresentation ? "presentation" as const : "document" as const,

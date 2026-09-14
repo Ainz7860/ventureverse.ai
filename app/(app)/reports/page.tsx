@@ -85,7 +85,7 @@ export default function ReportsPage() {
       const isPresentation = newReportOptions.type.includes("Deck") || newReportOptions.type.includes("Pitch") || newReportOptions.type.includes("Presentation");
       
       const newReport = {
-        id: crypto.randomUUID(),
+        id: (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2)),
         title: `${newReportOptions.type}`,
         type: newReportOptions.type,
         format: isPresentation ? "presentation" as const : "document" as const,

@@ -112,7 +112,7 @@ export const useMentorStore = create<MentorState>()(
       })),
 
       addMessage: (message) => {
-        const id = crypto.randomUUID();
+        const id = (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2));
         set((state) => {
           const key = state.context.currentDecisionId 
             ? `${state.context.currentProjectId || "proj-default"}_${state.context.currentDecisionId}` 

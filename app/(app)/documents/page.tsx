@@ -58,7 +58,7 @@ export default function DocumentWorkspace() {
 
   const processFiles = async (files: File[]) => {
     for (const file of files) {
-      const docId = crypto.randomUUID();
+      const docId = (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2));
       
       addDocument({
         id: docId,

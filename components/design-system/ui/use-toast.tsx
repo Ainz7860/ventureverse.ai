@@ -34,7 +34,7 @@ export function ToastContextProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const toast = React.useCallback((message: Omit<ToastMessage, "id">) => {
-    const id = crypto.randomUUID();
+    const id = (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2));
     setToasts((prev) => [...prev, { ...message, id }]);
     const duration = message.duration ?? 4000;
     window.setTimeout(() => dismiss(id), duration);
