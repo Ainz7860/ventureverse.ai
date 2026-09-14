@@ -2,6 +2,10 @@ import { AIProvider, AIAction, AIRequestPayload } from "./types";
 import { MockProvider } from "./mock";
 import { XKiroProvider } from "./xkiro-provider";
 import { NvidiaProvider } from "./nvidia-provider";
+import { GeminiProvider } from "./gemini-provider";
+import { OpenRouterProvider } from "./openrouter-provider";
+import { OpenAIProvider } from "./openai-provider";
+import { GroqProvider } from "./groq-provider";
 import { aiConfig } from "./config";
 import { SYSTEM_PROMPTS } from "./prompts";
 import { aiLogger } from "./logger";
@@ -18,33 +22,66 @@ class AIService {
   }
 
   private initializeProviders() {
-    // 1. xKiro (Primary)
-    if (aiConfig.XKIRO_API_KEY) {
+    // Priority order: fastest / most capable first, mock last as ultimate fallback.
+    
+    // 1. xKiro — 40 models (primary gateway)
+    if (process.env.XKIRO_API_KEY) {
       this.providers.push(new XKiroProvider());
-      console.log("✓ xKiro initialized");
+      console.log("✓ xKiro initialized (40 models)");
     } else {
-      console.log("✗ xKiro failed (missing key)");
+      console.log("✗ xKiro skipped (missing XKIRO_API_KEY)");
     }
 
-    // 2. NVIDIA (Fallback)
-    if (aiConfig.NVIDIA_API_KEY) {
-      this.providers.push(new NvidiaProvider());
-      console.log("✓ NVIDIA initialized");
+    // 2. Gemini — Google's fastest free model
+    if (process.env.GEMINI_API_KEY) {
+      this.providers.push(new GeminiProvider());
+      console.log("✓ Gemini initialized");
     } else {
-      console.log("✗ NVIDIA failed (missing key)");
+      console.log("✗ Gemini skipped (missing GEMINI_API_KEY)");
+    }
+
+    // 3. Groq — ultra-fast free inference
+    if (process.env.GROQ_API_KEY) {
+      this.providers.push(new GroqProvider());
+      console.log("✓ Groq initialized (4 free models)");
+    } else {
+      console.log("✗ Groq skipped (missing GROQ_API_KEY)");
+    }
+
+    // 4. OpenRouter — access to 100s of free/paid models
+    if (process.env.OPENROUTER_API_KEY) {
+      this.providers.push(new OpenRouterProvider());
+      console.log("✓ OpenRouter initialized (5 free models)");
+    } else {
+      console.log("✗ OpenRouter skipped (missing OPENROUTER_API_KEY)");
+    }
+
+    // 5. OpenAI — GPT-4o-mini
+    if (process.env.OPENAI_API_KEY) {
+      this.providers.push(new OpenAIProvider());
+      console.log("✓ OpenAI initialized");
+    } else {
+      console.log("✗ OpenAI skipped (missing OPENAI_API_KEY)");
+    }
+
+    // 6. NVIDIA NIM — 38 free models
+    if (process.env.NVIDIA_API_KEY) {
+      this.providers.push(new NvidiaProvider());
+      console.log("✓ NVIDIA NIM initialized (10 free models)");
+    } else {
+      console.log("✗ NVIDIA skipped (missing NVIDIA_API_KEY)");
     }
     
-    // 3. Always fallback to Mock if nothing else works
+    // Always add Mock as ultimate fallback
     if (aiConfig.AI_PROVIDER === "mock") {
       this.providers = [new MockProvider()];
       console.log("✓ MockProvider explicitly initialized");
     } else {
-      // Ensure Mock is always at the end of the chain as the ultimate fallback
       this.providers.push(new MockProvider());
-      console.log("✓ MockProvider initialized (fallback)");
+      console.log("✓ MockProvider initialized (ultimate fallback)");
     }
 
-    aiLogger.info(`Initialized AI Router with providers: ${this.providers.map(p => p.name).join(', ')}`);
+    aiLogger.info(`AI Router ready with ${this.providers.length} providers: ${this.providers.map(p => p.name).join(" → ")}`);
   }
 
   /**

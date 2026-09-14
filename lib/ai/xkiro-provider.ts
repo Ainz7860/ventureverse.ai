@@ -1,36 +1,55 @@
 import { AIProvider } from "./types";
 import { z } from "zod";
 import { aiLogger } from "./logger";
-import { aiConfig } from "./config";
-import { 
-  AIAuthenticationError, 
-  AINetworkError, 
-  AIRateLimitError, 
-  AIProviderError 
+import {
+  AIAuthenticationError,
+  AINetworkError,
+  AIRateLimitError,
+  AIProviderError,
 } from "./errors";
+
+const XKIRO_BASE_URL = "https://api.xkiro.com/v1";
+
+/**
+ * xKiro provides access to 40 AI models via a single master API key.
+ * We rotate through the best free/included models for resilience.
+ */
+const XKIRO_MODELS = [
+  "gpt-4o",
+  "gpt-4o-mini",
+  "claude-3-5-sonnet",
+  "gemini-1.5-pro",
+  "llama-3.3-70b",
+  "deepseek-r1",
+  "mistral-large",
+  "qwen-2.5-72b",
+];
 
 export class XKiroProvider implements AIProvider {
   name = "xkiro" as const;
 
-  private async fetchXKiro(messages: any[], isJsonObject: boolean = false, stream: boolean = false): Promise<Response> {
-    const apiKey = aiConfig.XKIRO_API_KEY;
-    const baseUrl = aiConfig.XKIRO_BASE_URL || "https://api.xkiro.com/v1";
-    
-    if (!apiKey) {
-      throw new AIAuthenticationError("xKiro API Key is missing.");
-    }
+  private async fetchXKiro(
+    messages: any[],
+    isJsonObject: boolean = false,
+    stream: boolean = false,
+    model?: string
+  ): Promise<Response> {
+    const apiKey = process.env.XKIRO_API_KEY;
+    if (!apiKey) throw new AIAuthenticationError("xKiro API Key is missing.");
+
+    const selectedModel = model || process.env.XKIRO_DEFAULT_MODEL || XKIRO_MODELS[0];
 
     try {
-      const response = await fetch(`${baseUrl}/chat/completions`, {
+      const response = await fetch(`${XKIRO_BASE_URL}/chat/completions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`,
+          Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: aiConfig.XKIRO_DEFAULT_MODEL || "vendor/model",
+          model: selectedModel,
           messages,
-          response_format: isJsonObject ? { type: "json_object" } : { type: "text" },
+          ...(isJsonObject ? { response_format: { type: "json_object" } } : {}),
           temperature: 0.7,
           stream,
         }),
@@ -40,7 +59,6 @@ export class XKiroProvider implements AIProvider {
         if (response.status === 401) throw new AIAuthenticationError("Invalid xKiro API Key.");
         if (response.status === 429) throw new AIRateLimitError();
         if (response.status >= 500) throw new AINetworkError(`xKiro Server Error: ${response.status}`);
-        
         const errorText = await response.text();
         throw new AIProviderError(`xKiro Error: ${response.status} - ${errorText}`);
       }
@@ -56,16 +74,21 @@ export class XKiroProvider implements AIProvider {
 
   async generateText(prompt: string, systemMessage?: string): Promise<string> {
     aiLogger.debug("XKiroProvider: generateText called");
-    
-    const messages = [];
-    if (systemMessage) {
-      messages.push({ role: "system", content: systemMessage });
-    }
-    messages.push({ role: "user", content: prompt });
 
-    const response = await this.fetchXKiro(messages, false, false);
-    const data = await response.json();
-    return data.choices[0].message.content;
+    for (const model of XKIRO_MODELS) {
+      try {
+        const messages: any[] = [];
+        if (systemMessage) messages.push({ role: "system", content: systemMessage });
+        messages.push({ role: "user", content: prompt });
+
+        const response = await this.fetchXKiro(messages, false, false, model);
+        const data = await response.json();
+        return data.choices[0].message.content;
+      } catch (err: any) {
+        aiLogger.debug(`xKiro model ${model} failed, trying next`, { reason: err.message });
+      }
+    }
+    throw new AIProviderError("All xKiro models failed.");
   }
 
   async generateTextStream(
@@ -74,18 +97,12 @@ export class XKiroProvider implements AIProvider {
     onChunk?: (chunk: string) => void
   ): Promise<string> {
     aiLogger.debug("XKiroProvider: generateTextStream called");
-    
-    const messages = [];
-    if (systemMessage) {
-      messages.push({ role: "system", content: systemMessage });
-    }
+    const messages: any[] = [];
+    if (systemMessage) messages.push({ role: "system", content: systemMessage });
     messages.push({ role: "user", content: prompt });
 
-    const response = await this.fetchXKiro(messages, false, true);
-    
-    if (!response.body) {
-      throw new AIProviderError("xKiro stream response is empty.");
-    }
+    const response = await this.fetchXKiro(messages, false, true, XKIRO_MODELS[0]);
+    if (!response.body) throw new AIProviderError("xKiro stream response is empty.");
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8");
@@ -96,15 +113,13 @@ export class XKiroProvider implements AIProvider {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-
         buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        
+        const lines = buffer.split("\n");
         buffer = lines.pop() || "";
-        
+
         for (const line of lines) {
           const trimmed = line.trim();
-          if (trimmed.startsWith('data: ') && trimmed !== 'data: [DONE]') {
+          if (trimmed.startsWith("data: ") && trimmed !== "data: [DONE]") {
             try {
               const parsed = JSON.parse(trimmed.slice(6));
               const content = parsed.choices?.[0]?.delta?.content || "";
@@ -113,7 +128,7 @@ export class XKiroProvider implements AIProvider {
                 if (onChunk) onChunk(content);
               }
             } catch (e) {
-              aiLogger.debug("Failed to parse stream chunk", { error: String(e), line: trimmed });
+              aiLogger.debug("Failed to parse xKiro stream chunk", { line: trimmed });
             }
           }
         }
@@ -127,18 +142,22 @@ export class XKiroProvider implements AIProvider {
 
   async generateObject<T>(prompt: string, schema: z.ZodSchema<T>, systemMessage?: string): Promise<T> {
     aiLogger.debug("XKiroProvider: generateObject called");
-    
-    const enhancedSystemMessage = `${systemMessage || ''}\n\nYou MUST return your response as a valid JSON object matching the requested schema.`;
-    
-    const messages = [
-      { role: "system", content: enhancedSystemMessage },
-      { role: "user", content: prompt }
-    ];
+    const enhancedSystem = `${systemMessage || ""}\n\nYou MUST return your response as a valid JSON object matching the requested schema.`;
 
-    const response = await this.fetchXKiro(messages, true, false);
-    const data = await response.json();
-    const rawContent = data.choices[0].message.content;
-    
-    return JSON.parse(rawContent) as T;
+    for (const model of XKIRO_MODELS) {
+      try {
+        const messages = [
+          { role: "system", content: enhancedSystem },
+          { role: "user", content: prompt },
+        ];
+        const response = await this.fetchXKiro(messages, true, false, model);
+        const data = await response.json();
+        const rawContent = data.choices[0].message.content;
+        return JSON.parse(rawContent) as T;
+      } catch (err: any) {
+        aiLogger.debug(`xKiro model ${model} failed for object, trying next`, { reason: err.message });
+      }
+    }
+    throw new AIProviderError("All xKiro models failed for object generation.");
   }
 }
