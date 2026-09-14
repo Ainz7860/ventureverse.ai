@@ -9,7 +9,7 @@ const aiConfigSchema = z.object({
   NVIDIA_BASE_URL: z.string().default("https://integrate.api.nvidia.com/v1"),
   NVIDIA_DEFAULT_MODEL: z.string().default("meta/llama-3.1-405b-instruct"),
   
-  AI_PROVIDER: z.enum(["auto", "xkiro", "nvidia", "mock"]).default("auto"),
+  AI_PROVIDER: z.enum(["auto", "xkiro", "gemini", "groq", "openrouter", "openai", "nvidia", "mock"]).default("auto"),
 });
 
 export type AIConfig = z.infer<typeof aiConfigSchema>;

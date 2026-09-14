@@ -6,11 +6,23 @@ export interface PromptContext {
   trustLevel: number;
   personalityOverrides: Record<string, number>;
   businessContext: Record<string, any>;
-  mentorMemory: string[];
-  sessionMemory: string[];
+  mentorMemory: string[] | Record<string, string[]>;
+  sessionMemory: string[] | Record<string, string[]>;
   documentContext?: string;
   researchContext?: string;
   isPreview?: boolean;
+}
+
+function asMemoryList(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === "string");
+  }
+  if (value && typeof value === "object") {
+    return Object.values(value as Record<string, unknown>)
+      .flat()
+      .filter((item): item is string => typeof item === "string");
+  }
+  return [];
 }
 
 export function buildSystemPrompt(ctx: PromptContext): string {
@@ -167,18 +179,21 @@ ${trustModifier}`);
 
   // === SECTION 11: MEMORY & WORKSPACE (Skipped in preview) ===
   if (!ctx.isPreview) {
-    if (ctx.mentorMemory.length > 0) {
+    const mentorNotes = asMemoryList(ctx.mentorMemory);
+    const sessionNotes = asMemoryList(ctx.sessionMemory);
+
+    if (mentorNotes.length > 0) {
       parts.push(`══════════════════════════════════════════════
 WHAT YOU REMEMBER ABOUT THIS USER
 ══════════════════════════════════════════════
-${ctx.mentorMemory.map(m => `• ${m}`).join("\n")}`);
+${mentorNotes.map(m => `• ${m}`).join("\n")}`);
     }
 
-    if (ctx.sessionMemory.length > 0) {
+    if (sessionNotes.length > 0) {
       parts.push(`══════════════════════════════════════════════
 CURRENT SESSION NOTES
 ══════════════════════════════════════════════
-${ctx.sessionMemory.map(m => `• ${m}`).join("\n")}`);
+${sessionNotes.map(m => `• ${m}`).join("\n")}`);
     }
 
     if (ctx.businessContext && Object.keys(ctx.businessContext).length > 0) {

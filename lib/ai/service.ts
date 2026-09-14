@@ -14,6 +14,26 @@ import { AIError, AIProviderError } from "./errors";
 import { z } from "zod";
 import { buildSystemPrompt } from "./prompt-builder";
 
+const PROVIDER_TIMEOUT_MS = 25_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms`));
+    }, ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
 class AIService {
   private providers: AIProvider[] = [];
 
@@ -222,11 +242,22 @@ class AIService {
       
       try {
         if (provider.generateTextStream) {
-          const result = await provider.generateTextStream(prompt, enhancedSystemMessage, onChunk);
-          aiLogger.info(`Successfully finished Chat Stream via ${provider.name}`);
-          return result;
+          const result = await withTimeout(
+            provider.generateTextStream(prompt, enhancedSystemMessage, onChunk),
+            PROVIDER_TIMEOUT_MS,
+            provider.name
+          );
+          if (result && result.trim()) {
+            aiLogger.info(`Successfully finished Chat Stream via ${provider.name}`);
+            return result;
+          }
+          throw new AIError(`${provider.name} returned an empty stream.`, 502);
         } else {
-          const full = await provider.generateText(prompt, enhancedSystemMessage);
+          const full = await withTimeout(
+            provider.generateText(prompt, enhancedSystemMessage),
+            PROVIDER_TIMEOUT_MS,
+            provider.name
+          );
           if (onChunk) onChunk(full);
           aiLogger.info(`Successfully finished Chat Request via ${provider.name}`);
           return full;

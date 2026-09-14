@@ -52,7 +52,7 @@ export function AppShell({ children }: AppShellProps) {
   const { togglePanel, isOpen: mentorOpen } = useMentorStore();
 
   return (
-    <div className="relative flex min-h-screen overflow-hidden bg-background">
+    <div className="relative flex h-screen overflow-hidden bg-background">
       {/* Cursor spotlight effect */}
       <CursorSpotlight />
 
@@ -231,7 +231,7 @@ export function AppShell({ children }: AppShellProps) {
       </motion.aside>
 
       {/* ── Main content area ── */}
-      <div className="relative z-raised flex min-w-0 flex-1 flex-col">
+      <div className="relative z-raised flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Header */}
         <header
           className="sticky top-0 z-raised flex h-14 items-center gap-4 border-b px-4 glass-panel"
@@ -304,7 +304,7 @@ export function AppShell({ children }: AppShellProps) {
         </header>
 
         {/* Page content */}
-        <main id="main-content" className="flex-1 pb-20 md:pb-6 relative">
+        <main id="main-content" className="flex-1 min-h-0 overflow-y-auto pb-20 md:pb-6 relative">
           <PageTransition className="mx-auto w-full max-w-5xl px-4 py-6 md:px-8">
             {children}
           </PageTransition>

@@ -10,7 +10,7 @@ import { ChatMessage } from "@/components/features/ai-mentor/chat-message";
 import { Textarea } from "@/components/design-system/ui/textarea";
 import { AIThinkingIndicator } from "@/components/design-system/ai/ai-thinking-indicator";
 import { motion, AnimatePresence } from "framer-motion";
-import { useMentorStore, LearningMode } from "@/stores/mentor-store";
+import { useMentorStore, LearningMode, getMentorThreadKey } from "@/stores/mentor-store";
 import { MENTORS } from "@/lib/ai/mentors";
 import { useDocumentStore } from "@/stores/document-store";
 import { retrieveRelevantContext } from "@/lib/documents/retrieval";
@@ -62,9 +62,9 @@ export function AssistPanel() {
   const decisionId = decisionIdMatch ? decisionIdMatch[1] : null;
   const currentDecision = decisionId ? getDecision(decisionId) : null;
 
-  const messagesKey = context.currentDecisionId 
-    ? `${context.currentProjectId || "proj-default"}_${context.currentDecisionId}` 
-    : (context.currentProjectId || "global");
+  // Key off the live project/decision IDs, not mentor context (which hydrates/syncs later).
+  // Using a drifting context key made new messages disappear and the empty state return.
+  const messagesKey = getMentorThreadKey(activeProjectId, decisionId);
   const messages = messageHistory[messagesKey] || EMPTY_MESSAGES;
 
   // Determine Smart Quick Actions based on pageContext
@@ -170,13 +170,13 @@ export function AssistPanel() {
     addMessage({
       role: "user",
       content: trimmedInput,
-    });
+    }, messagesKey);
 
     setGenerating(true);
     const aiMessageId = addMessage({
       role: "assistant",
       content: "",
-    });
+    }, messagesKey);
 
     try {
       // 1. Intercept Report Generation Commands
@@ -184,7 +184,7 @@ export function AssistPanel() {
       
       if (reportIntentMatch) {
         const inferredType = reportIntentMatch[1].trim();
-        appendChunk(aiMessageId, `I'm generating your **${inferredType}** now using all available context. This will take a moment...\n\n`);
+        appendChunk(aiMessageId, `I'm generating your **${inferredType}** now using all available context. This will take a moment...\n\n`, messagesKey);
         
         const isPresentation = inferredType.toLowerCase().includes("deck") || inferredType.toLowerCase().includes("pitch") || inferredType.toLowerCase().includes("presentation");
         
@@ -228,9 +228,9 @@ export function AssistPanel() {
             isArchived: false,
           };
           addReport(newReport as any);
-          appendChunk(aiMessageId, `✅ **Done!** I've created the report for you. You can view it in your [Report Library](/reports/${newReport.id}).`);
+          appendChunk(aiMessageId, `✅ **Done!** I've created the report for you. You can view it in your [Report Library](/reports/${newReport.id}).`, messagesKey);
         }).catch(() => {
-          appendChunk(aiMessageId, `❌ Sorry, I ran into an error generating that report.`);
+          appendChunk(aiMessageId, `❌ Sorry, I ran into an error generating that report.`, messagesKey);
         });
         
         setGenerating(false);
@@ -260,7 +260,7 @@ export function AssistPanel() {
           documentContext,
           researchContext
         },
-        messages: messages.map(m => ({ role: m.role, content: m.content }))
+        messages: useMentorStore.getState().messageHistory[messagesKey]?.map(m => ({ role: m.role, content: m.content })) || [],
       };
 
       const res = await fetch("/api/v1/ai/assist", {
@@ -280,10 +280,10 @@ export function AssistPanel() {
         if (done) break;
         
         const chunk = decoder.decode(value, { stream: true });
-        appendChunk(aiMessageId, chunk);
+        appendChunk(aiMessageId, chunk, messagesKey);
       }
     } catch (error) {
-      appendChunk(aiMessageId, "\n\n*(Error generating response. Please check your AI provider configuration.)*");
+      appendChunk(aiMessageId, "\n\n*(Error generating response. Please check your AI provider configuration.)*", messagesKey);
     } finally {
       setGenerating(false);
     }
@@ -300,7 +300,8 @@ export function AssistPanel() {
 
   useEffect(() => {
     setIsMounted(true);
-  }, []);
+    setGenerating(false);
+  }, [setGenerating]);
 
   if (!isMounted) {
     return null;
@@ -317,9 +318,10 @@ export function AssistPanel() {
       }}
       transition={{ type: "spring", stiffness: 320, damping: 28, mass: 0.9 }}
       className={cn(
-        "flex flex-col border-l border-border glass-panel shadow-2xl z-50",
+        "flex flex-col border-l border-border glass-panel shadow-2xl z-overlay overflow-hidden",
+        isOpen ? "pointer-events-auto" : "pointer-events-none",
         isDocked
-          ? isOpen ? "w-80 md:w-96 shrink-0 relative" : "hidden"
+          ? isOpen ? "w-80 md:w-96 shrink-0 relative h-full min-h-0 max-h-screen" : "hidden"
           : "fixed inset-y-0 right-0 w-80 md:w-96",
       )}
     >
@@ -353,7 +355,7 @@ export function AssistPanel() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={clearHistory}
+            onClick={() => clearHistory(messagesKey)}
             title="Clear Chat"
             className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
           >
@@ -407,7 +409,7 @@ export function AssistPanel() {
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto relative z-0">
+      <div className="flex-1 min-h-0 overflow-y-auto relative z-0">
         {/* Subtle grid background */}
         <div className="absolute inset-0 grid-bg opacity-[0.03] pointer-events-none" />
 
@@ -614,7 +616,7 @@ export function AssistPanel() {
                 onChange={handleInput}
                 onKeyDown={handleKeyDown}
                 placeholder="Ask for advice..."
-                className="min-h-[40px] max-h-[150px] w-full resize-none border-0 bg-transparent py-3 px-3 placeholder:text-muted-foreground/60 focus-visible:ring-0 shadow-none text-sm font-medium"
+                className="min-h-[40px] max-h-[150px] w-full resize-none border-0 bg-transparent py-3 px-3 text-foreground caret-primary placeholder:text-muted-foreground/60 focus-visible:ring-0 shadow-none text-sm font-medium"
                 rows={1}
               />
               <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>

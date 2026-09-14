@@ -13,6 +13,15 @@ export interface MentorMessage {
 
 export type LearningMode = "beginner" | "intermediate" | "expert";
 
+export function getMentorThreadKey(
+  projectId?: string | null,
+  decisionId?: string | null
+): string {
+  return decisionId
+    ? `${projectId || "proj-default"}_${decisionId}`
+    : (projectId || "global");
+}
+
 export interface MentorContext {
   pageContext: string;
   currentProjectId?: string | null;
@@ -45,9 +54,9 @@ interface MentorState {
   updateTrust: (amount: number) => void;
   addMentorMemory: (note: string) => void;
   addSessionMemory: (sessionId: string, note: string) => void;
-  addMessage: (message: Omit<MentorMessage, "id" | "timestamp">) => string;
-  appendChunk: (messageId: string, chunk: string) => void;
-  clearHistory: () => void;
+  addMessage: (message: Omit<MentorMessage, "id" | "timestamp">, threadKey?: string) => string;
+  appendChunk: (messageId: string, chunk: string, threadKey?: string) => void;
+  clearHistory: (threadKey?: string) => void;
   updateContext: (context: Partial<MentorContext>) => void;
 }
 
@@ -111,12 +120,12 @@ export const useMentorStore = create<MentorState>()(
         }
       })),
 
-      addMessage: (message) => {
-        const id = (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2));
+      addMessage: (message, threadKey) => {
+        const id = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : Date.now().toString(36) + Math.random().toString(36).substring(2));
         set((state) => {
-          const key = state.context.currentDecisionId 
-            ? `${state.context.currentProjectId || "proj-default"}_${state.context.currentDecisionId}` 
-            : (state.context.currentProjectId || "global");
+          const key = threadKey ?? getMentorThreadKey(state.context.currentProjectId, state.context.currentDecisionId);
           const currentMessages = state.messageHistory[key] || [];
           return {
             messageHistory: {
@@ -135,11 +144,9 @@ export const useMentorStore = create<MentorState>()(
         return id;
       },
 
-      appendChunk: (messageId, chunk) =>
+      appendChunk: (messageId, chunk, threadKey) =>
         set((state) => {
-          const key = state.context.currentDecisionId 
-            ? `${state.context.currentProjectId || "proj-default"}_${state.context.currentDecisionId}` 
-            : (state.context.currentProjectId || "global");
+          const key = threadKey ?? getMentorThreadKey(state.context.currentProjectId, state.context.currentDecisionId);
           const currentMessages = state.messageHistory[key] || [];
           return {
             messageHistory: {
@@ -151,11 +158,9 @@ export const useMentorStore = create<MentorState>()(
           };
         }),
 
-      clearHistory: () =>
+      clearHistory: (threadKey) =>
         set((state) => {
-          const key = state.context.currentDecisionId 
-            ? `${state.context.currentProjectId || "proj-default"}_${state.context.currentDecisionId}` 
-            : (state.context.currentProjectId || "global");
+          const key = threadKey ?? getMentorThreadKey(state.context.currentProjectId, state.context.currentDecisionId);
           return {
             messageHistory: {
               ...state.messageHistory,

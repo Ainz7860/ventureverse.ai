@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { aiService } from "@/lib/ai/service";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 export async function POST(req: Request) {
   try {
     const { prompt, context, messages } = await req.json();
@@ -21,8 +24,12 @@ export async function POST(req: Request) {
           console.error("Stream error:", error);
           // Can't change HTTP status here, but we can send an error message to the client
           // so they don't get an empty message bubble.
-          controller.enqueue(encoder.encode(`\n\n*(The AI Mentor is temporarily unavailable. Please try again later.)*`));
-          controller.close();
+          try {
+            controller.enqueue(encoder.encode(`\n\n*(The AI Mentor is temporarily unavailable. Please try again later.)*`));
+            controller.close();
+          } catch {
+            // Controller already closed
+          }
         }
       }
     });
@@ -30,7 +37,8 @@ export async function POST(req: Request) {
     return new Response(stream, {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
-        "Transfer-Encoding": "chunked",
+        "Cache-Control": "no-cache, no-transform",
+        "X-Accel-Buffering": "no",
       }
     });
   } catch (error) {
